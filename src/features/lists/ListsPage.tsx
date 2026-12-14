@@ -30,8 +30,6 @@ import {
   Edit3,
   Gift,
   GripVertical,
-  HeartPulse,
-  Laptop,
   Luggage,
   Minus,
   Plane,
@@ -44,84 +42,11 @@ import {
   Users,
 } from 'lucide-react';
 
-interface SmartPreset {
-  id: string;
-  titleHe: string;
-  titleEn: string;
-  descHe: string;
-  descEn: string;
-  icon: React.ElementType;
-  items: { item_name_he: string; item_name_en: string; category: string; quantity: number }[];
-}
-
 const PACKING_CATEGORIES = [
   { id: 'Backpack', labelHe: 'תיק גב', labelEn: 'Backpack', icon: Backpack, color: 'bg-navy text-white' },
   { id: 'Trolley', labelHe: 'טרולי', labelEn: 'Trolley', icon: Luggage, color: 'bg-sand text-white' },
   { id: 'Toiletry Bag', labelHe: 'תיק רחצה', labelEn: 'Toiletry Bag', icon: Sparkles, color: 'bg-sage text-navy' },
   { id: 'Suitcase', labelHe: 'מזוודה גדולה', labelEn: 'Main Suitcase', icon: Shirt, color: 'bg-navy/15 text-navy' },
-];
-
-const SMART_PACKING_PRESETS: SmartPreset[] = [
-  {
-    id: 'essentials',
-    titleHe: 'חובה לטיסה ומסמכים',
-    titleEn: 'Flight & Documents',
-    descHe: 'נכנס לתיק גב: דרכונים, כרטיסים, ארנק וביטוח',
-    descEn: 'Goes in Backpack: passports, tickets, wallet',
-    icon: Plane,
-    items: [
-      { item_name_he: 'דרכונים בתוקף', item_name_en: 'Valid Passports', category: 'Backpack', quantity: 2 },
-      { item_name_he: 'כרטיסי עלייה למטוס (Boarding Pass)', item_name_en: 'Boarding Passes', category: 'Backpack', quantity: 2 },
-      { item_name_he: 'פוליסת ביטוח נסיעות', item_name_en: 'Travel Insurance Policy', category: 'Backpack', quantity: 1 },
-      { item_name_he: 'כרטיסי אשראי ומזומן במטבע מקומי', item_name_en: 'Credit Cards & Local Cash', category: 'Backpack', quantity: 2 },
-      { item_name_he: 'רישיון נהיגה בינלאומי + רגיל', item_name_en: 'Driver Licenses', category: 'Backpack', quantity: 1 },
-    ],
-  },
-  {
-    id: 'electronics',
-    titleHe: 'אלקטרוניקה וטעינה',
-    titleEn: 'Tech & Chargers',
-    descHe: 'נכנס לתיק גב ולטרולי: מטענים, Power Bank ומתאם',
-    descEn: 'Backpack & Trolley: chargers, power bank, adapter',
-    icon: Laptop,
-    items: [
-      { item_name_he: 'מטענים לטלפונים', item_name_en: 'Phone Chargers', category: 'Backpack', quantity: 2 },
-      { item_name_he: 'סוללת גיבוי ניידת (Power Bank)', item_name_en: 'Power Bank', category: 'Backpack', quantity: 1 },
-      { item_name_he: 'אוזניות לטיסה', item_name_en: 'Headphones / Earbuds', category: 'Backpack', quantity: 2 },
-      { item_name_he: 'מתאם חשמל אוניברסלי', item_name_en: 'Universal Power Adapter', category: 'Trolley', quantity: 2 },
-    ],
-  },
-  {
-    id: 'toiletries',
-    titleHe: 'תיק רחצה ובריאות',
-    titleEn: 'Toiletries & First Aid',
-    descHe: 'נכנס לתיק רחצה: היגיינה אישית, תרופות ופלסטרים',
-    descEn: 'Toiletry Bag: personal care, meds & first aid',
-    icon: HeartPulse,
-    items: [
-      { item_name_he: 'מברשות ומשחת שיניים', item_name_en: 'Toothbrushes & Toothpaste', category: 'Toiletry Bag', quantity: 2 },
-      { item_name_he: 'דאודורנט ובושם', item_name_en: 'Deodorant & Perfume', category: 'Toiletry Bag', quantity: 2 },
-      { item_name_he: 'משככי כאבים ופלסטרים', item_name_en: 'Painkillers & Band-aids', category: 'Toiletry Bag', quantity: 1 },
-      { item_name_he: 'תרופות קבועות / ויטמינים', item_name_en: 'Personal Medications', category: 'Toiletry Bag', quantity: 1 },
-      { item_name_he: 'שפתון לחות וקרם ידיים', item_name_en: 'Lip Balm & Hand Cream', category: 'Toiletry Bag', quantity: 1 },
-    ],
-  },
-  {
-    id: 'clothing',
-    titleHe: 'מלתחה בסיסית לטיול',
-    titleEn: 'Core Wardrobe',
-    descHe: 'נכנס למזוודה ולטרולי: מעיל, בגדים ונעלי הליכה',
-    descEn: 'Suitcase & Trolley: coat, outfits & walking shoes',
-    icon: Shirt,
-    items: [
-      { item_name_he: 'סט בגדים להחלפה ליום הראשון', item_name_en: 'First-Day Change of Clothes', category: 'Trolley', quantity: 2 },
-      { item_name_he: 'נעלי הליכה נוחות', item_name_en: 'Comfortable Walking Shoes', category: 'Suitcase', quantity: 2 },
-      { item_name_he: 'מעיל / ז׳קט מחמם', item_name_en: 'Jacket / Coat', category: 'Suitcase', quantity: 2 },
-      { item_name_he: 'חולצות להחלפה', item_name_en: 'Shirts & Tops', category: 'Suitcase', quantity: 6 },
-      { item_name_he: 'מכנסיים / ג׳ינסים', item_name_en: 'Pants & Jeans', category: 'Suitcase', quantity: 4 },
-      { item_name_he: 'גרביים והלבשה תחתונה', item_name_en: 'Socks & Underwear', category: 'Suitcase', quantity: 7 },
-    ],
-  },
 ];
 
 const QUICK_SHOPPING_LIST_IDEAS = [
@@ -297,38 +222,6 @@ export const ListsPage: React.FC = () => {
   const packedCount = activePackingItems.filter((i) => i.is_packed).length;
   const packPercent =
     totalPackCount > 0 ? Math.round((packedCount / totalPackCount) * 100) : 0;
-
-  const handleApplySmartPreset = async (preset: SmartPreset) => {
-    try {
-      const existingNames = new Set(
-        activePackingItems.map((i) => i.item_name.trim().toLowerCase())
-      );
-      let added = 0;
-      for (const item of preset.items) {
-        const localizedName = lang === 'he' ? item.item_name_he : item.item_name_en;
-        if (!existingNames.has(localizedName.toLowerCase())) {
-          await createPackingItem({
-            trip_id: activeTrip.id,
-            item_name: localizedName,
-            category: item.category,
-            quantity: item.quantity,
-            assigned_to: null,
-            is_packed: false,
-            notes: null,
-          });
-          added++;
-        }
-      }
-      notify(
-        lang === 'he'
-          ? `נוספו ${added} פריטים מערכת "${preset.titleHe}" למזוודה!`
-          : `Added ${added} items from "${preset.titleEn}"!`,
-        'success'
-      );
-    } catch (err) {
-      handleError(err);
-    }
-  };
 
   const handleQuickAddInCategory = async (categoryId: string) => {
     const text = (quickAddCategory[categoryId] || '').trim();
@@ -791,51 +684,8 @@ export const ListsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* One-Click Smart Packing Kits + Saved Couple Templates */}
+          {/* Permanent Reusable Packing Templates (Create + Selective Import Full or Partial) */}
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-1">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-navy/65 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-sand" />
-                <span>
-                  {lang === 'he'
-                    ? 'ערכות אריזה חכמות בקליק אחד (מוסיף למזוודה שלכם)'
-                    : 'One-Click Smart Packing Kits'}
-                </span>
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {SMART_PACKING_PRESETS.map((preset) => {
-                const Icon = preset.icon;
-                return (
-                  <button
-                    key={preset.id}
-                    onClick={() => handleApplySmartPreset(preset)}
-                    className="p-3.5 rounded-2xl bg-surface border border-navy/10 hover:border-sand hover:shadow-soft transition-all text-start flex flex-col justify-between gap-2 group"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="w-9 h-9 rounded-xl bg-ivory group-hover:bg-sand/20 text-navy flex items-center justify-center transition-colors">
-                        <Icon className="w-4 h-4 text-sand-dark" />
-                      </div>
-                      <span className="text-[11px] font-bold text-sand flex items-center gap-0.5">
-                        <Plus className="w-3 h-3" />
-                        {preset.items.length}
-                      </span>
-                    </div>
-                    <div>
-                      <div className="font-bold text-xs text-navy">
-                        {lang === 'he' ? preset.titleHe : preset.titleEn}
-                      </div>
-                      <div className="text-[11px] text-navy/55 line-clamp-1 mt-0.5">
-                        {lang === 'he' ? preset.descHe : preset.descEn}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Permanent Reusable Packing Templates (Create + Selective Import Full or Partial) */}
             <Card className="p-4 space-y-3 bg-gradient-to-br from-surface to-ivory/60 border-sand/25">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
