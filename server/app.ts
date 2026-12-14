@@ -1562,6 +1562,30 @@ app.post('/api/shopping-lists', requireAuth, async (req: AuthenticatedRequest, r
   }
 });
 
+app.patch('/api/shopping-lists/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const [list] = await query<{ trip_id: string }>(
+      'SELECT trip_id FROM shopping_lists WHERE id = $1',
+      [req.params.id]
+    );
+    if (!list) { res.status(404).json({ error: 'List not found' }); return; }
+    const coupleId = await assertTripAccess(req.userId!, list.trip_id);
+    const cleanName = String(req.body.name || '').trim();
+    if (!cleanName) {
+      res.status(400).json({ error: 'List name is required' });
+      return;
+    }
+    const [updated] = await query(
+      'UPDATE shopping_lists SET name = $1, updated_at = now() WHERE id = $2 RETURNING *',
+      [cleanName, req.params.id]
+    );
+    broadcastCoupleUpdate(coupleId, 'shopping_list_updated');
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
 app.delete('/api/shopping-lists/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const [list] = await query<{ trip_id: string }>('SELECT trip_id FROM shopping_lists WHERE id = $1', [req.params.id]);

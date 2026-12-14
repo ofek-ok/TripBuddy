@@ -107,6 +107,7 @@ interface AppStoreContextValue {
 
   // Shopping & Packing Lists actions
   createShoppingList: (name: string) => Promise<ShoppingList>;
+  updateShoppingList: (listId: string, name: string) => Promise<void>;
   deleteShoppingList: (listId: string) => Promise<void>;
   createShoppingItem: (input: Omit<ShoppingItem, 'id' | 'created_at' | 'updated_at'>) => Promise<void>;
   updateShoppingItem: (itemId: string, patch: Partial<ShoppingItem>) => Promise<void>;
@@ -759,6 +760,14 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return created;
   };
 
+  const updateShoppingList = async (listId: string, name: string) => {
+    await apiRequest(`/api/shopping-lists/${listId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    });
+    await fetchWorkspace(true);
+  };
+
   const deleteShoppingList = async (listId: string) => {
     await apiRequest(`/api/shopping-lists/${listId}`, { method: 'DELETE' });
     await fetchWorkspace(true);
@@ -1061,6 +1070,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateTask,
         deleteTask,
         createShoppingList,
+        updateShoppingList,
         deleteShoppingList,
         createShoppingItem,
         updateShoppingItem,

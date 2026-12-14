@@ -140,6 +140,7 @@ export const ListsPage: React.FC = () => {
     packingTemplates,
     activePackingItems,
     createShoppingList,
+    updateShoppingList,
     deleteShoppingList,
     createShoppingItem,
     updateShoppingItem,
@@ -245,6 +246,7 @@ export const ListsPage: React.FC = () => {
   // Shopping State
   const [selectedListId, setSelectedListId] = useState<string>('');
   const [newListModal, setNewListModal] = useState(false);
+  const [editingListId, setEditingListId] = useState<string | null>(null);
   const [newListName, setNewListName] = useState('');
   const [shopItemModalOpen, setShopItemModalOpen] = useState(false);
   const [editingShopItem, setEditingShopItem] = useState<ShoppingItem | null>(null);
@@ -668,7 +670,7 @@ export const ListsPage: React.FC = () => {
             </>
           ) : (
             <>
-              <Button size="sm" variant="outline" onClick={() => setNewListModal(true)}>
+              <Button size="sm" variant="outline" onClick={() => { setEditingListId(null); setNewListName(''); setNewListModal(true); }}>
                 <Plus className="w-3.5 h-3.5" />
                 <span>{t.lists.newShoppingList}</span>
               </Button>
@@ -1324,7 +1326,7 @@ export const ListsPage: React.FC = () => {
                     </button>
                   );
                 })}
-                <Button size="sm" variant="outline" onClick={() => setNewListModal(true)}>
+                <Button size="sm" variant="outline" onClick={() => { setEditingListId(null); setNewListName(''); setNewListModal(true); }}>
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t.lists.newShoppingList}</span>
                 </Button>
@@ -1395,6 +1397,19 @@ export const ListsPage: React.FC = () => {
                 >
                   <Plus className="w-4 h-4" />
                   <span>{t.lists.addItem}</span>
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="text-ivory/80 hover:text-white hover:bg-white/10"
+                  onClick={() => {
+                    setEditingListId(currentList.id);
+                    setNewListName(currentList.name);
+                    setNewListModal(true);
+                  }}
+                  title={lang === 'he' ? 'שינוי שם הרשימה' : 'Rename list'}
+                >
+                  <Edit3 className="w-4 h-4" />
                 </Button>
                 <Button
                   size="icon"
@@ -2041,19 +2056,42 @@ export const ListsPage: React.FC = () => {
         </form>
       </ModalDrawer>
 
-      {/* New Shopping List Drawer */}
+      {/* New / Rename Shopping List Drawer */}
       <ModalDrawer
         open={newListModal}
-        onClose={() => setNewListModal(false)}
-        title={t.lists.newShoppingList}
+        onClose={() => {
+          setNewListModal(false);
+          setEditingListId(null);
+          setNewListName('');
+        }}
+        title={
+          editingListId
+            ? lang === 'he'
+              ? 'שינוי שם רשימת קניות'
+              : 'Rename Shopping List'
+            : t.lists.newShoppingList
+        }
       >
         <form
           onSubmit={async (e) => {
             e.preventDefault();
             if (!newListName.trim()) return;
-            await handleQuickCreateShoppingList(newListName);
-            setNewListName('');
-            setNewListModal(false);
+            try {
+              if (editingListId) {
+                await updateShoppingList(editingListId, newListName.trim());
+                notify(
+                  lang === 'he' ? 'שם הרשימה עודכן בהצלחה!' : 'List renamed!',
+                  'success'
+                );
+              } else {
+                await handleQuickCreateShoppingList(newListName.trim());
+              }
+              setNewListName('');
+              setEditingListId(null);
+              setNewListModal(false);
+            } catch (err) {
+              handleError(err);
+            }
           }}
           className="space-y-3.5"
         >
@@ -2065,7 +2103,7 @@ export const ListsPage: React.FC = () => {
             placeholder={lang === 'he' ? 'למשל: דיוטי פרי / פארם' : 'e.g., Duty Free & Pharmacy'}
           />
           <Button type="submit" className="w-full">
-            {t.common.create}
+            {editingListId ? t.common.save : t.common.create}
           </Button>
         </form>
       </ModalDrawer>
