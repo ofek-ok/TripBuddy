@@ -13,12 +13,14 @@ import {
   MapPin,
   ShoppingBag,
   Sparkles,
+  Wallet,
 } from 'lucide-react';
 
 export const MoreHubPage: React.FC = () => {
   const { lang, dir, t } = useI18n();
   const {
     trips,
+    activeExpenses,
     activeDocuments,
     activeTasks,
     activePackingItems,
@@ -41,6 +43,17 @@ export const MoreHubPage: React.FC = () => {
       count: trips.length,
       icon: Compass,
       color: 'bg-sand text-white',
+    },
+    {
+      to: '/budget',
+      title: t.nav.budget,
+      subtitle:
+        lang === 'he'
+          ? 'תקציב, הוצאות, שער יציג חי, קבלות ומחשבון החזר Tax-Free'
+          : 'Budget, expenses, live exchange rates, receipts & Tax-Free calculator',
+      count: activeExpenses.length,
+      icon: Wallet,
+      color: 'bg-navy text-white',
     },
     {
       to: '/documents',

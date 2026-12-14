@@ -58,11 +58,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     { to: '/', label: t.nav.dashboard, icon: Home, exact: true },
     { to: '/tasks', label: t.nav.tasks, icon: ListChecks },
     { to: '/itinerary', label: t.nav.itinerary, icon: CalendarRange },
-    { to: '/budget', label: t.nav.budget, icon: Wallet },
+    { to: '/lists', label: t.nav.lists, icon: ShoppingBag },
     { to: '/more', label: t.nav.more, icon: LayoutGrid },
   ];
 
-  const isMoreRouteActive = ['/trips', '/documents', '/lists', '/places', '/memories', '/workspace'].some(
+  const isMoreRouteActive = ['/trips', '/budget', '/documents', '/places', '/memories', '/workspace'].some(
     (prefix) => location.pathname.startsWith(prefix)
   );
 
