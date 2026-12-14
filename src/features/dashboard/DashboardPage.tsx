@@ -23,14 +23,24 @@ import {
   Wallet,
 } from 'lucide-react';
 
-function getDetailedCountdown(startDateStr: string) {
-  const [y, m, d] = startDateStr.split('-').map(Number);
-  const target = new Date(y, m - 1, d, 0, 0, 0).getTime();
-  const diff = Math.max(0, target - Date.now());
+function getDetailedCountdown(targetDateStr: string, targetTimeStr?: string | null) {
+  const [y, m, d] = targetDateStr.split('T')[0].split('-').map(Number);
+  let hh = 0;
+  let mm = 0;
+  if (targetTimeStr) {
+    const parts = targetTimeStr.split(':').map(Number);
+    if (!Number.isNaN(parts[0])) hh = parts[0];
+    if (!Number.isNaN(parts[1])) mm = parts[1];
+  }
+  const target = new Date(y, m - 1, d, hh, mm, 0).getTime();
+  const totalMs = target - Date.now();
+  const diff = Math.max(0, totalMs);
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const totalHours = Math.floor(diff / (1000 * 60 * 60));
   const minutes = Math.floor((diff / (1000 * 60)) % 60);
-  return { days, hours, minutes, totalMs: target - Date.now() };
+  const seconds = Math.floor((diff / 1000) % 60);
+  return { days, hours, totalHours, minutes, seconds, totalMs };
 }
 
 export const DashboardPage: React.FC = () => {
@@ -49,7 +59,7 @@ export const DashboardPage: React.FC = () => {
 
   const [, setTick] = useState(0);
   useEffect(() => {
-    const id = window.setInterval(() => setTick((x) => x + 1), 60000);
+    const id = window.setInterval(() => setTick((x) => x + 1), 1000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -91,9 +101,22 @@ export const DashboardPage: React.FC = () => {
       ? Math.round(((completedTasksCount + packedItemsCount) / totalPrepItems) * 100)
       : 0;
 
-  const daysUntilStart = getCountdownDays(activeTrip.start_date);
   const daysUntilEnd = getCountdownDays(activeTrip.end_date);
-  const countdown = getDetailedCountdown(activeTrip.start_date);
+
+  // Detect the earliest scheduled outbound Flight (date + start_time) for exact takeoff countdown
+  const earliestFlight = activeEvents
+    .filter((ev) => ev.category === 'Flight' && ev.status !== 'Cancelled' && ev.start_time)
+    .map((ev) => {
+      const day = activeDays.find((d) => d.id === ev.day_id);
+      return day ? { date: day.date, time: ev.start_time!.slice(0, 5) } : null;
+    })
+    .filter((x): x is { date: string; time: string } => Boolean(x))
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0];
+
+  const countdown = getDetailedCountdown(
+    earliestFlight?.date || activeTrip.start_date,
+    earliestFlight?.time || null
+  );
 
   const pendingTasks = activeTasks.filter((tk) => tk.status !== 'Completed').slice(0, 5);
   const upcomingEvents = activeEvents
@@ -162,39 +185,79 @@ export const DashboardPage: React.FC = () => {
               )}
             </div>
 
-            {/* Prominent Visual Countdown Block */}
-            {daysUntilStart > 0 ? (
+            {/* Prominent Live Second-by-Second Countdown Block (Exact Flight Time Aware) */}
+            {countdown.totalMs > 0 ? (
               <div className="bg-white/12 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 sm:p-4 shrink-0 shadow-lg">
                 <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-sand uppercase tracking-wider mb-2">
                   <Plane className="w-3.5 h-3.5" />
-                  <span>{lang === 'he' ? 'ספירה לאחור להמראה' : 'Countdown to Takeoff'}</span>
+                  <span>
+                    {lang === 'he' ? 'ספירה לאחור להמראה' : 'Countdown to Takeoff'}
+                    {earliestFlight ? ` • ${earliestFlight.time}` : ''}
+                  </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-center" dir="ltr">
-                  <div className="bg-navy/70 rounded-xl px-3 py-2 min-w-[64px]">
-                    <div className="text-2xl sm:text-3xl font-black text-white leading-none">
-                      {countdown.days}
+                {countdown.totalHours <= 24 ? (
+                  <div className="grid grid-cols-3 gap-2 text-center" dir="ltr">
+                    <div className="bg-navy/70 rounded-xl px-3 py-2 min-w-[64px]">
+                      <div className="text-2xl sm:text-3xl font-black text-white leading-none tabular-nums">
+                        {String(countdown.totalHours).padStart(2, '0')}
+                      </div>
+                      <div className="text-[10px] text-ivory/75 mt-1 font-medium">
+                        {lang === 'he' ? 'שעות' : 'Hours'}
+                      </div>
                     </div>
-                    <div className="text-[10px] text-ivory/75 mt-1 font-medium">
-                      {lang === 'he' ? 'ימים' : 'Days'}
+                    <div className="bg-navy/70 rounded-xl px-3 py-2 min-w-[64px]">
+                      <div className="text-2xl sm:text-3xl font-black text-sand leading-none tabular-nums">
+                        {String(countdown.minutes).padStart(2, '0')}
+                      </div>
+                      <div className="text-[10px] text-ivory/75 mt-1 font-medium">
+                        {lang === 'he' ? 'דקות' : 'Mins'}
+                      </div>
+                    </div>
+                    <div className="bg-navy/70 rounded-xl px-3 py-2 min-w-[64px]">
+                      <div className="text-2xl sm:text-3xl font-black text-sage leading-none tabular-nums">
+                        {String(countdown.seconds).padStart(2, '0')}
+                      </div>
+                      <div className="text-[10px] text-ivory/75 mt-1 font-medium">
+                        {lang === 'he' ? 'שניות' : 'Secs'}
+                      </div>
                     </div>
                   </div>
-                  <div className="bg-navy/70 rounded-xl px-3 py-2 min-w-[64px]">
-                    <div className="text-2xl sm:text-3xl font-black text-sand leading-none">
-                      {String(countdown.hours).padStart(2, '0')}
+                ) : (
+                  <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-center" dir="ltr">
+                    <div className="bg-navy/70 rounded-xl px-2.5 sm:px-3 py-2 min-w-[54px]">
+                      <div className="text-xl sm:text-3xl font-black text-white leading-none tabular-nums">
+                        {countdown.days}
+                      </div>
+                      <div className="text-[10px] text-ivory/75 mt-1 font-medium">
+                        {lang === 'he' ? 'ימים' : 'Days'}
+                      </div>
                     </div>
-                    <div className="text-[10px] text-ivory/75 mt-1 font-medium">
-                      {lang === 'he' ? 'שעות' : 'Hours'}
+                    <div className="bg-navy/70 rounded-xl px-2.5 sm:px-3 py-2 min-w-[54px]">
+                      <div className="text-xl sm:text-3xl font-black text-sand leading-none tabular-nums">
+                        {String(countdown.hours).padStart(2, '0')}
+                      </div>
+                      <div className="text-[10px] text-ivory/75 mt-1 font-medium">
+                        {lang === 'he' ? 'שעות' : 'Hours'}
+                      </div>
+                    </div>
+                    <div className="bg-navy/70 rounded-xl px-2.5 sm:px-3 py-2 min-w-[54px]">
+                      <div className="text-xl sm:text-3xl font-black text-sage leading-none tabular-nums">
+                        {String(countdown.minutes).padStart(2, '0')}
+                      </div>
+                      <div className="text-[10px] text-ivory/75 mt-1 font-medium">
+                        {lang === 'he' ? 'דקות' : 'Mins'}
+                      </div>
+                    </div>
+                    <div className="bg-navy/70 rounded-xl px-2.5 sm:px-3 py-2 min-w-[54px]">
+                      <div className="text-xl sm:text-3xl font-black text-white/90 leading-none tabular-nums">
+                        {String(countdown.seconds).padStart(2, '0')}
+                      </div>
+                      <div className="text-[10px] text-ivory/75 mt-1 font-medium">
+                        {lang === 'he' ? 'שניות' : 'Secs'}
+                      </div>
                     </div>
                   </div>
-                  <div className="bg-navy/70 rounded-xl px-3 py-2 min-w-[64px]">
-                    <div className="text-2xl sm:text-3xl font-black text-sage leading-none">
-                      {String(countdown.minutes).padStart(2, '0')}
-                    </div>
-                    <div className="text-[10px] text-ivory/75 mt-1 font-medium">
-                      {lang === 'he' ? 'דקות' : 'Mins'}
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
             ) : daysUntilEnd >= 0 ? (
               <div className="bg-sage/25 border border-sage/50 backdrop-blur-md rounded-2xl px-5 py-3 text-center shrink-0">
