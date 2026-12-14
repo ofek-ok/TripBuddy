@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/primitives';
 import { formatDate } from '@/lib/utils/formatters';
 import { TaskPriority, TaskStatus, TripTask } from '@/types/database.types';
-import { CheckCircle2, Circle, Clock, Edit3, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, Clock, Edit3, Plus, Trash2 } from 'lucide-react';
 
 const STATUSES: TaskStatus[] = ['To Do', 'In Progress', 'Completed'];
 const PRIORITIES: TaskPriority[] = ['High', 'Medium', 'Low'];
@@ -140,6 +140,20 @@ export const TasksPage: React.FC = () => {
     await updateTask(tk.id, { status: next });
   };
 
+  const todayStr = getTodayStr();
+  const getOverdueDays = (dueStr: string | null): number => {
+    if (!dueStr) return 0;
+    const [dy, dm, dd] = dueStr.split('T')[0].split('-').map(Number);
+    const [ty, tm, td] = todayStr.split('-').map(Number);
+    const dueMs = new Date(dy, dm - 1, dd).getTime();
+    const todayMs = new Date(ty, tm - 1, td).getTime();
+    return Math.round((todayMs - dueMs) / (1000 * 60 * 60 * 24));
+  };
+
+  const overdueCount = activeTasks.filter(
+    (tk) => tk.status !== 'Completed' && Boolean(tk.due_date) && tk.due_date! < todayStr
+  ).length;
+
   return (
     <div className="space-y-5">
       <div>
@@ -149,9 +163,19 @@ export const TasksPage: React.FC = () => {
 
       {/* Sticky Action Bar */}
       <div className="sticky top-[62px] z-20 -mx-1 px-2.5 py-2 rounded-2xl bg-surface/92 backdrop-blur-md border border-sand/25 shadow-soft flex items-center justify-between gap-2">
-        <span className="text-xs font-bold text-navy/75 ps-1">
-          {filteredTasks.length} {lang === 'he' ? 'משימות' : 'tasks'}
-        </span>
+        <div className="flex items-center gap-2 ps-1">
+          <span className="text-xs font-bold text-navy/75">
+            {filteredTasks.length} {lang === 'he' ? 'משימות' : 'tasks'}
+          </span>
+          {overdueCount > 0 && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold shadow-xs">
+              <AlertTriangle className="w-3 h-3" />
+              <span>
+                {overdueCount} {lang === 'he' ? 'באיחור' : 'overdue'}
+              </span>
+            </span>
+          )}
+        </div>
         <Button size="sm" onClick={openCreateModal}>
           <Plus className="w-4 h-4" />
           <span>{t.tasks.newTask}</span>
@@ -193,28 +217,57 @@ export const TasksPage: React.FC = () => {
               (cm) => cm.user_id === tk.assigned_to
             )?.profile;
             const isDone = tk.status === 'Completed';
+            const overdueDays = !isDone ? getOverdueDays(tk.due_date) : 0;
+            const isOverdue = !isDone && overdueDays > 0;
+            const isDueToday = !isDone && tk.due_date?.split('T')[0] === todayStr;
+
             return (
               <Card
                 key={tk.id}
                 className={`p-4 flex items-start justify-between gap-3 transition-all ${
-                  isDone ? 'opacity-70 bg-ivory/40' : ''
+                  isDone
+                    ? 'opacity-70 bg-ivory/40'
+                    : isOverdue
+                      ? 'bg-red-50/90 border-red-300 ring-1 ring-red-200/80 shadow-sm'
+                      : isDueToday
+                        ? 'border-sand/60 bg-sand/5'
+                        : ''
                 }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <button
                     onClick={() => cycleStatus(tk)}
-                    className="mt-0.5 text-navy hover:text-sand transition-colors"
+                    className={`mt-0.5 transition-colors ${
+                      isOverdue ? 'text-red-600 hover:text-red-700' : 'text-navy hover:text-sand'
+                    }`}
                   >
                     {isDone ? (
                       <CheckCircle2 className="w-5 h-5 text-sage-dark" />
                     ) : tk.status === 'In Progress' ? (
-                      <Clock className="w-5 h-5 text-sand" />
+                      <Clock className={`w-5 h-5 ${isOverdue ? 'text-red-600' : 'text-sand'}`} />
                     ) : (
-                      <Circle className="w-5 h-5 text-navy/40" />
+                      <Circle className={`w-5 h-5 ${isOverdue ? 'text-red-500' : 'text-navy/40'}`} />
                     )}
                   </button>
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {isOverdue && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold shadow-xs">
+                          <AlertTriangle className="w-3 h-3" />
+                          <span>
+                            {lang === 'he'
+                              ? overdueDays === 1
+                                ? 'באיחור של יום!'
+                                : `באיחור של ${overdueDays} ימים!`
+                              : `Overdue by ${overdueDays}d!`}
+                          </span>
+                        </span>
+                      )}
+                      {isDueToday && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-sand text-white text-[11px] font-bold">
+                          {lang === 'he' ? 'להיום!' : 'Due Today'}
+                        </span>
+                      )}
                       <Badge
                         variant={
                           tk.priority === 'High'
@@ -231,20 +284,30 @@ export const TasksPage: React.FC = () => {
                         <Badge variant="ivory">{assignee.full_name}</Badge>
                       )}
                       {tk.due_date && (
-                        <span className="text-[11px] text-navy/60">
+                        <span
+                          className={`text-[11px] ${
+                            isOverdue ? 'text-red-600 font-bold' : 'text-navy/60'
+                          }`}
+                        >
                           {formatDate(tk.due_date, lang)}
                         </span>
                       )}
                     </div>
                     <h3
                       className={`font-bold text-sm ${
-                        isDone ? 'line-through text-navy/50' : 'text-navy'
+                        isDone
+                          ? 'line-through text-navy/50'
+                          : isOverdue
+                            ? 'text-red-800'
+                            : 'text-navy'
                       }`}
                     >
                       {tk.title}
                     </h3>
                     {tk.description && (
-                      <p className="text-xs text-navy/65">{tk.description}</p>
+                      <p className={`text-xs ${isOverdue ? 'text-red-700/80' : 'text-navy/65'}`}>
+                        {tk.description}
+                      </p>
                     )}
                   </div>
                 </div>
